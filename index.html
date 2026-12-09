@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>أطلس بر الأوروبي | Bar Europe Atlas</title>
+    
+    <!-- خط تجوال العربي من جوجل -->
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+    
+    <!-- مكتبة Leaflet للخرائط التفاعلية -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <style>
+        :root {
+            --bg-dark: #0f172a;
+            --bg-card: #1e293b;
+            --bg-hover: #334155;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent: #38bdf8;
+            --celtic: #10b981;
+            --germanic: #f59e0b;
+            --slavic: #8b5cf6;
+            --baltic: #ec4899;
+            --iberian: #ef4444;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Tajawal', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        header {
+            background-color: var(--bg-card);
+            padding: 1rem 2rem;
+            border-bottom: 1px solid #334155;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        header h1 {
+            font-size: 1.5rem;
+            color: var(--accent);
+        }
+
+        header p {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+
+        .btn-export {
+            background-color: var(--accent);
+            color: #0f172a;
+            border: none;
+            padding: 0.6rem 1.2rem;
+            border-radius: 8px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+
+        .btn-export:hover {
+            opacity: 0.9;
+        }
+
+        .controls-bar {
+            background-color: var(--bg-card);
+            padding: 1rem 2rem;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1.5rem;
+            align-items: center;
+            border-bottom: 1px solid #334155;
+        }
+
+        .filter-group {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        .filter-btn {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            border: 1px solid #475569;
+            padding: 0.4rem 0.9rem;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: all 0.2s;
+        }
+
+        .filter-btn.active {
+            background-color: var(--accent);
+            color: var(--bg-dark);
+            border-color: var(--accent);
+            font-weight: 700;
+        }
+
+        .timeline-box {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            flex-grow: 1;
+            min-width: 280px;
+        }
+
+        input[type="range"] {
+            flex-grow: 1;
+            accent-color: var(--accent);
+            cursor: pointer;
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 1.5rem;
+            padding: 1.5rem 2rem;
+            flex-grow: 1;
+        }
+
+        @media (max-width: 968px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .map-container {
+            background-color: var(--bg-card);
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid #334155;
+            display: flex;
+            flex-direction: column;
+            min-height: 500px;
+        }
+
+        #map {
+            width: 100%;
+            height: 100%;
+            min-height: 450px;
+            z-index: 1;
+        }
+
+        .map-legend {
+            padding: 0.75rem 1rem;
+            background-color: #0f172a;
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+            font-size: 0.8rem;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .card {
+            background-color: var(--bg-card);
+            border-radius: 12px;
+            padding: 1.25rem;
+            border: 1px solid #334155;
+        }
+
+        .card h2 {
+            font-size: 1.15rem;
+            margin-bottom: 1rem;
+            color: var(--accent);
+            border-bottom: 1px solid #334155;
+            padding-bottom: 0.5rem;
+        }
+
+        .detail-row {
+            margin-bottom: 0.75rem;
+            font-size: 0.95rem;
+        }
+
+        .detail-label {
+            color: var(--text-muted);
+            font-weight: 700;
+            display: block;
+            font-size: 0.8rem;
+        }
+
+        .bar-item {
+            margin-bottom: 0.75rem;
+        }
+
+        .bar-header {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.85rem;
+            margin-bottom: 0.25rem;
+        }
+
+        .bar-track {
+            background-color: var(--bg-dark);
+            height: 8px;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .bar-fill {
+            height: 100%;
+            background-color: var(--accent);
+            border-radius: 4px;
+            transition: width 0.4s ease;
+        }
+
+        .toggle-migrations {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.9rem;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div>
+        <h1>أطلس بر الأوروبي (Bar Europe Atlas)</h1>
+        <p>مستكشف تفاعلي للأقاليم الأوروبية المسماة "بر" وأخواتها، انتشارها الجغرافي وتاريخ قبائلها</p>
+    </div>
+    <button class="btn-export" onclick="exportCSV()">تصدير البيانات (CSV)</button>
+</header>
+
+<div class="controls-bar">
+    <div class="filter-group" id="groupFilters">
+        <span>تصفية حسب المجموعة:</span>
+        <button class="filter-btn active" data-group="all">الكل</button>
+        <button class="filter-btn" data-group="celtic">الكلت</button>
+        <button class="filter-btn" data-group="germanic">الجرمان</button>
+        <button class="filter-btn" data-group="slavic">السلاف</button>
+        <button class="filter-btn" data-group="baltic">البلطيقيون</button>
+        <button class="filter-btn" data-group="iberian">الإيبيريون</button>
+    </div>
+
+    <div class="timeline-box">
+        <span>الحقبة الزمنية:</span>
+        <input type="range" id="eraSlider" min="0" max="3" value="0" step="1">
+        <strong id="eraLabel" style="color: var(--accent); min-width: 140px;">جميع العصور</strong>
+    </div>
+
+    <label class="toggle-migrations">
+        <input type="checkbox" id="migrationToggle" checked>
+        <span>إظهار مسارات الهجرة والانتشار</span>
+    </label>
+</div>
+
+<div class="main-grid">
+    <div class="map-container">
+        <div id="map"></div>
+        <div class="map-legend">
+            <div class="legend-item"><span class="dot" style="background: var(--celtic);"></span> الكلت</div>
+            <div class="legend-item"><span class="dot" style="background: var(--germanic);"></span> الجرمان</div>
+            <div class="legend-item"><span class="dot" style="background: var(--slavic);"></span> السلاف</div>
+            <div class="legend-item"><span class="dot" style="background: var(--baltic);"></span> البلطيقيون</div>
+            <div class="legend-item"><span class="dot" style="background: var(--iberian);"></span> الإيبيريون</div>
+            <div class="legend-item"><span style="color: var(--accent);">---</span> مسارات الهجرة التاريخية</div>
+        </div>
+    </div>
+
+    <div class="sidebar">
+        <div class="card" id="detailsCard">
+            <h2>التحليل الجغرافي واللغوي</h2>
+            <div id="regionDetails">
+                <p style="color: var(--text-muted);">انقر على أي دائرة إقليم على الخريطة لعرض تفاصيل المساحة، الجذر اللغوي، والقبائل المستوطنة.</p>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>مقارنة المساحات التاريخية (كم²)</h2>
+            <div id="areaComparison"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const regionsData = [
+        {
+            id: "britain",
+            name: "بريطانيا العظمى (Britannia)",
+            modern: "المملكة المتحدة",
+            coords: [54.0, -2.5],
+            area: 209331,
+            group: "celtic",
+            groupName: "الكلت (ثم الجرمان الأنجلوسكسون)",
+            era: [1, 2, 3],
+            eraText: "العصر الحديدي والروماني (منذ القرن 1 ق.م)",
+            etymology: "مشتقة من الكلتية القديمة (Pritani) وتعني الشعوب الموشومة أو المرسومة.",
+            tribes: "الكلت، البريتونيون، البيكتس، ثم الأنجلوسكسون."
+        },
+        {
+            id: "prussia",
+            name: "إقليم بروسيا (Prussia)",
+            modern: "شمال بولندا، كالينينغراد، وليتوانيا",
+            coords: [54.7, 20.5],
+            area: 62000,
+            group: "baltic",
+            groupName: "البلطيقيون (ثم الجرمان)",
+            era: [1, 2, 3],
+            eraText: "العصور القديمة والوسطى",
+            etymology: "مشتقة من الاسم البلطيقي القديم (Prūsa) وهو اسم القبائل البروسية الأصلية.",
+            tribes: "البروسيون القدماء (شعوب بلطيقية)، ثم الفرسان التيوتون والجرمان."
+        },
+        {
+            id: "bohemia",
+            name: "براغ وإقليم بوهيميا (Praha)",
+            modern: "جمهورية التشيك",
+            coords: [50.0755, 14.4378],
+            area: 52065,
+            group: "slavic",
+            groupName: "السلاف (وقبلهم الكلت والجرمان)",
+            era: [1, 2, 3],
+            eraText: "العصور القديمة المتأخرة والوسطى",
+            etymology: "مشتقة من السلافية القديمة (Praha) وتعني المخاضة النهرية أو المنحدر.",
+            tribes: "البويي (كلت)، الماركومانيون (جرمان)، والقبائل السلافية التشيكية."
+        },
+        {
+            id: "burgundy",
+            name: "إقليم برغنديا (Burgundy)",
+            modern: "شرق فرنسا",
+            coords: [47.0525, 4.3837],
+            area: 31582,
+            group: "germanic",
+            groupName: "الجرمان (والغال الكلت)",
+            era: [2, 3],
+            eraText: "عصر الهجرات (القرن الخامس الميلادي)",
+            etymology: "مشتقة من قبائل البرغنديين الجرمانية (Burgundiones) وتعني سكان الحصون أو المرتفعات.",
+            tribes: "الغال (الأيدوي)، وقبائل البرغنديين الجرمانية."
+        },
+        {
+            id: "brandenburg",
+            name: "براندنبورغ (Brandenburg)",
+            modern: "شمال شرق ألمانيا",
+            coords: [52.4125, 12.5316],
+            area: 29654,
+            group: "slavic",
+            groupName: "السلاف البولابيون والجرمان",
+            era: [2, 3],
+            eraText: "العصور الوسطى المبكرة",
+            etymology: "مشتقة من السلافية (Brenna) أو الجرمانية بمعنى قلعة المستنقعات أو الغابة المحروقة.",
+            tribes: "السويبيون (جرمان)، السلاف البولابيون، ثم المستوطنون الألمان."
+        },
+        {
+            id: "brittany",
+            name: "إقليم بروتاني (Brittany)",
+            modern: "شمال غرب فرنسا",
+            coords: [48.2020, -2.9326],
+            area: 27208,
+            group: "celtic",
+            groupName: "الكلت (البريتونيون)",
+            era: [1, 2, 3],
+            eraText: "القرن الخامس الميلادي (فترة الهجرات)",
+            etymology: "مشتقة من اللاتينية (Britannia Minor) أي بريطانيا الصغرى بعد هجرة البريتونيين إليها.",
+            tribes: "الأرموريكيون (كلت)، والبريتونيون المهاجرون من بريطانيا."
+        },
+        {
+            id: "paris",
+            name: "حوض باريس (Parisii)",
+            modern: "إيل دو فرانس، فرنسا",
+            coords: [48.8566, 2.3522],
+            area: 12012,
+            group: "celtic",
+            groupName: "الكلت",
+            era: [1, 2, 3],
+            eraText: "العصر الحديدي والغالو-روماني",
+            etymology: "مشتقة من اسم القبيلة السلتية (Parisii) التي استوطنت ضفاف نهر السين.",
+            tribes: "قبيلة الباريسي السلتية، ثم الرومان والفرنجة."
+        },
+        {
+            id: "barcelona",
+            name: "برشلونة (Barkeno)",
+            modern: "كتالونيا، إسبانيا",
+            coords: [41.3851, 2.1734],
+            area: 7728,
+            group: "iberian",
+            groupName: "الإيبيريون القدماء",
+            era: [1, 2, 3],
+            eraText: "العصور القديمة (ما قبل الرومان)",
+            etymology: "مشتقة من الاسم الإيبيري القديم (Barkeno) أو برشينو الرومانية.",
+            tribes: "قبائل اللايتاني الإيبيرية، ثم الرومان والقوط الغربيون."
+        },
+        {
+            id: "bern",
+            name: "برن (Bern)",
+            modern: "غرب وسط سويسرا",
+            coords: [46.9480, 7.4474],
+            area: 5959,
+            group: "celtic",
+            groupName: "الكلت والجرمان",
+            era: [1, 2, 3],
+            eraText: "العصور القديمة والعصور الوسطى",
+            etymology: "مشتقة من الكلتية (berna) بمعنى الشق أو الوادي الصدعي، أو من كلمة الدب بالألمانية القديمة.",
+            tribes: "الهلفيتيون (كلت)، الألامانيون، والبرغنديون."
+        },
+        {
+            id: "berlin",
+            name: "برلين (Berlin)",
+            modern: "شرق ألمانيا",
+            coords: [52.5200, 13.4050],
+            area: 891,
+            group: "slavic",
+            groupName: "السلاف البولابيون",
+            era: [2, 3],
+            eraText: "العصور الوسطى (القرن الثالث عشر)",
+            etymology: "مشتقة من الجذر السلافي البولابي (berl / birl) ويعني المستنقع أو الأرض الرطبة.",
+            tribes: "السمنونيون (جرمان)، والسلاف الهيفيليون والسبريانيون."
+        },
+        {
+            id: "bremen",
+            name: "بريمن (Bremen)",
+            modern: "شمال غرب ألمانيا",
+            coords: [53.0793, 8.8017],
+            area: 419,
+            group: "germanic",
+            groupName: "الجرمان",
+            era: [2, 3],
+            eraText: "العصور الوسطى المبكرة (القرن الثامن)",
+            etymology: "مشتقة من الجرمانية القديمة (bremo) وتعني حافة المستنقع أو الكثبان الرملية.",
+            tribes: "قبائل الشوكيين والسكسونيين الجرمان."
+        }
+    ];
+
+    const migrationsData = [
+        {
+            name: "هجرة البريتونيين إلى أرموريكا (بروتاني)",
+            group: "celtic",
+            era: [2],
+            path: [[50.7, -3.5], [49.5, -3.2], [48.2020, -2.9326]]
+        },
+        {
+            name: "هجرة البرغنديين من البلطيق إلى شرق فرنسا",
+            group: "germanic",
+            era: [2],
+            path: [[55.1, 14.9], [52.0, 14.5], [49.5, 8.4], [47.0525, 4.3837]]
+        },
+        {
+            name: "توسع السلاف البولابيين نحو براندنبورغ وبوهيميا",
+            group: "slavic",
+            era: [2],
+            path: [[52.2, 21.0], [52.4125, 12.5316], [50.0755, 14.4378]]
+        },
+        {
+            name: "الاستيطان الجرماني (التيوتون) نحو بروسيا",
+            group: "germanic",
+            era: [3],
+            path: [[51.5, 10.5], [53.0, 16.0], [54.7, 20.5]]
+        }
+    ];
+
+    const groupColors = {
+        celtic: "#10b981",
+        germanic: "#f59e0b",
+        slavic: "#8b5cf6",
+        baltic: "#ec4899",
+        iberian: "#ef4444"
+    };
+
+    const eras = ["جميع العصور", "العصور القديمة وما قبل الرومان", "عصر الهجرات والعصور الوسطى المبكرة", "العصور الوسطى المتأخرة والحديثة"];
+
+    const map = L.map('map').setView([49.5, 8.0], 4);
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+        attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
+        maxZoom: 18
+    }).addTo(map);
+
+    let markersLayer = L.layerGroup().addTo(map);
+    let migrationsLayer = L.layerGroup().addTo(map);
+
+    let currentGroup = "all";
+    let currentEra = 0;
+
+    function renderMap() {
+        markersLayer.clearLayers();
+        migrationsLayer.clearLayers();
+
+        const filteredRegions = regionsData.filter(r => {
+            const matchGroup = currentGroup === "all" || r.group === currentGroup;
+            const matchEra = currentEra === 0 || r.era.includes(currentEra);
+            return matchGroup && matchEra;
+        });
+
+        filteredRegions.forEach(region => {
+            const radius = Math.max(8, Math.sqrt(region.area) / 14);
+            const color = groupColors[region.group] || "#38bdf8";
+
+            const circle = L.circleMarker(region.coords, {
+                radius: radius,
+                fillColor: color,
+                color: "#ffffff",
+                weight: 1.5,
+                opacity: 0.9,
+                fillOpacity: 0.55
+            });
+
+            circle.bindTooltip(`<strong>${region.name}</strong><br>المساحة: ${region.area.toLocaleString()} كم²`, {
+                direction: 'top'
+            });
+
+            circle.on('click', () => showDetails(region));
+            markersLayer.addLayer(circle);
+        });
+
+        if (document.getElementById('migrationToggle').checked) {
+            migrationsData.forEach(m => {
+                const matchGroup = currentGroup === "all" || m.group === currentGroup;
+                const matchEra = currentEra === 0 || m.era.includes(currentEra);
+                if (matchGroup && matchEra) {
+                    const polyline = L.polyline(m.path, {
+                        color: groupColors[m.group] || "#38bdf8",
+                        weight: 3,
+                        dashArray: '8, 8',
+                        opacity: 0.85
+                    });
+                    polyline.bindTooltip(`مسار هجرة: ${m.name}`);
+                    migrationsLayer.addLayer(polyline);
+                }
+            });
+        }
+
+        renderComparison(filteredRegions);
+    }
+
+    function showDetails(region) {
+        const container = document.getElementById('regionDetails');
+        container.innerHTML = `
+            <div class="detail-row">
+                <span class="detail-label">الإقليم / المدينة التاريخية</span>
+                <strong style="font-size: 1.1rem; color: var(--accent);">${region.name}</strong>
+            </div>
+            <div class="detail-row">
+                <span class="detail-label">الموقع الجغرافي الحالي</span>
+                <span>${region.modern} (إحداثيات: ${region.coords[0]}°، ${region.coords[1]}°)</span>
+            </div>
+            <div class="detail-row">
+                <span class="detail-label">المساحة التقريبية</span>
+                <span>${region.area.toLocaleString()} كم²</span>
+            </div>
+            <div class="detail-row">
+                <span class="detail-label">الجذر والأصل اللغوي</span>
+                <span>${region.etymology}</span>
+            </div>
+            <div class="detail-row">
+                <span class="detail-label">القبائل والشعوب المنتمية</span>
+                <span>${region.tribes}</span>
+            </div>
+            <div class="detail-row">
+                <span class="detail-label">الحقبة التاريخية الأبرز</span>
+                <span>${region.eraText}</span>
+            </div>
+        `;
+    }
+
+    function renderComparison(regions) {
+        const container = document.getElementById('areaComparison');
+        if (regions.length === 0) {
+            container.innerHTML = '<p style="color: var(--text-muted); font-size: 0.9rem;">لا توجد أقاليم مطابقة للتصفية الحالية.</p>';
+            return;
+        }
+
+        const sorted = [...regions].sort((a, b) => b.area - a.area);
+        const maxArea = sorted[0].area;
+
+        container.innerHTML = sorted.map(r => {
+            const pct = Math.max(3, (r.area / maxArea) * 100);
+            return `
+                <div class="bar-item">
+                    <div class="bar-header">
+                        <span>${r.name.split('(')[0]}</span>
+                        <span>${r.area.toLocaleString()} كم²</span>
+                    </div>
+                    <div class="bar-track">
+                        <div class="bar-fill" style="width: ${pct}%; background-color: ${groupColors[r.group]};"></div>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+            e.target.classList.add('active');
+            currentGroup = e.target.getAttribute('data-group');
+            renderMap();
+        });
+    });
+
+    document.getElementById('eraSlider').addEventListener('input', (e) => {
+        currentEra = parseInt(e.target.value);
+        document.getElementById('eraLabel').textContent = eras[currentEra];
+        renderMap();
+    });
+
+    document.getElementById('migrationToggle').addEventListener('change', renderMap);
+
+    function exportCSV() {
+        const headers = ["الإقليم", "الموقع الحالي", "المساحة (كم²)", "المجموعة", "الجذر اللغوي", "القبائل والشعوب", "الحقبة"];
+        const rows = regionsData.map(r => [
+            `"${r.name}"`,
+            `"${r.modern}"`,
+            r.area,
+            `"${r.groupName}"`,
+            `"${r.etymology}"`,
+            `"${r.tribes}"`,
+            `"${r.eraText}"`
+        ]);
+
+        const csvContent = "\uFEFF" + [headers.join(","), ...rows.map(e => e.join(","))].join("\n");
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = "bar_europe_atlas.csv";
+        link.click();
+    }
+
+    renderMap();
+    showDetails(regionsData[0]);
+</script>
+</body>
+</html>
